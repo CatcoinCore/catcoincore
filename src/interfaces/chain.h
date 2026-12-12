@@ -219,6 +219,14 @@ public:
     //! Check if in IBD.
     virtual bool isInitialBlockDownload() = 0;
 
+    //! Check if SegWit (BIP141) rules apply to the block after the current tip.
+    virtual bool isWitnessEnabledForNextBlock() = 0;
+
+    //! Check if Taproot (BIP341/342) rules apply to the block after the current
+    //! tip. Witness programs are only checked once SegWit is enabled, so this
+    //! also requires isWitnessEnabledForNextBlock().
+    virtual bool isTaprootActiveForNextBlock() = 0;
+
     //! Check if shutdown requested.
     virtual bool shutdownRequested() = 0;
 

@@ -290,6 +290,12 @@ static RPCHelpMan getnewaddress()
         if (!ParseOutputType(request.params[1].get_str(), output_type)) {
             throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, strprintf("Unknown address type '%s'", request.params[1].get_str()));
         }
+        if (!pwallet->IsOutputTypeActive(output_type)) {
+            throw JSONRPCError(RPC_WALLET_ERROR, pwallet->InactiveOutputTypeError(output_type));
+        }
+    } else if (!pwallet->IsOutputTypeActive(output_type)) {
+        // -addresstype asks for a type that is not active yet: use legacy
+        output_type = OutputType::LEGACY;
     }
 
     if (output_type == OutputType::MWEB) {
@@ -341,6 +347,12 @@ static RPCHelpMan getrawchangeaddress()
         if (!ParseOutputType(request.params[0].get_str(), output_type)) {
             throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, strprintf("Unknown address type '%s'", request.params[0].get_str()));
         }
+        if (!pwallet->IsOutputTypeActive(output_type)) {
+            throw JSONRPCError(RPC_WALLET_ERROR, pwallet->InactiveOutputTypeError(output_type));
+        }
+    } else if (!pwallet->IsOutputTypeActive(output_type)) {
+        // -changetype/-addresstype ask for a type that is not active yet: use legacy
+        output_type = OutputType::LEGACY;
     }
 
     if (output_type == OutputType::MWEB) {
@@ -1045,6 +1057,11 @@ static RPCHelpMan addmultisigaddress()
         if (!ParseOutputType(request.params[3].get_str(), output_type)) {
             throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, strprintf("Unknown address type '%s'", request.params[3].get_str()));
         }
+        if (!pwallet->IsOutputTypeActive(output_type)) {
+            throw JSONRPCError(RPC_WALLET_ERROR, pwallet->InactiveOutputTypeError(output_type));
+        }
+    } else if (!pwallet->IsOutputTypeActive(output_type)) {
+        output_type = OutputType::LEGACY;
     }
 
     // Construct using pay-to-script-hash:

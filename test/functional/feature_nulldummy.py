@@ -12,7 +12,6 @@ Generate 427 more blocks.
 [Consensus] Check that the new NULLDUMMY rules are not enforced on the 431st block.
 [Policy/Consensus] Check that the new NULLDUMMY rules are enforced on the 432nd block.
 """
-import time
 
 from test_framework.blocktools import NORMAL_GBT_REQUEST_PARAMS, create_block, create_transaction, add_witness_commitment
 from test_framework.messages import CTransaction
@@ -46,6 +45,7 @@ class NULLDUMMYTest(BitcoinTestFramework):
         self.extra_args = [[
             '-segwitheight=432',
             '-addresstype=legacy',
+            '-walletallowinactivewitness',  # uses p2sh-segwit addresses before activation on purpose
             '-vbparams=mweb:-2:0',
         ]] * 2
 
@@ -73,7 +73,10 @@ class NULLDUMMYTest(BitcoinTestFramework):
         self.nodes[0].generate(427)  # Block 429
         self.lastblockhash = self.nodes[0].getbestblockhash()
         self.lastblockheight = 429
-        self.lastblocktime = int(time.time()) + 429
+        # Continue from the tip's own timestamp. The upstream value, now + 429,
+        # relies on Bitcoin's two-hour future-time allowance; Catcoin allows
+        # 150 seconds.
+        self.lastblocktime = self.nodes[0].getblockheader(self.lastblockhash)['time']
 
         self.log.info("Test 1: NULLDUMMY compliant base transactions should be accepted to mempool and mined before activation [430]")
         test1txs = [create_transaction(self.nodes[0], coinbase_txid[0], self.ms_address, amount=49)]

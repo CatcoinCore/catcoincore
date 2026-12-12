@@ -715,7 +715,14 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
     // Check for non-standard pay-to-script-hash in inputs
     const auto& params = args.m_chainparams.GetConsensus();
     auto taproot_state = VersionBitsState(::ChainActive().Tip(), params, Consensus::DEPLOYMENT_TAPROOT, versionbitscache);
-    if (fRequireStandard && !AreInputsStandard(tx, m_view, taproot_state == ThresholdState::ACTIVE)) {
+    // Taproot rules are checked inside VerifyWitnessProgram, which only runs
+    // once SCRIPT_VERIFY_WITNESS is set. On a chain where the Taproot
+    // deployment is ACTIVE but SegWit is not, Taproot spends can therefore be
+    // neither validated nor mined (blocks may not carry witness data yet), so
+    // treat Taproot as inactive for policy until both are in force.
+    const bool taproot_active = taproot_state == ThresholdState::ACTIVE &&
+                                IsWitnessEnabled(::ChainActive().Tip(), params);
+    if (fRequireStandard && !AreInputsStandard(tx, m_view, taproot_active)) {
         return state.Invalid(TxValidationResult::TX_INPUTS_NOT_STANDARD, "bad-txns-nonstandard-inputs");
     }
 

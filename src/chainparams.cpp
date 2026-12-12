@@ -70,16 +70,23 @@ public:
         consensus.BIP16Height = 16; // https://github.com/CatcoinOfficial/CatcoinRelease/blob/c69cc7050a6a1e1e6aa8c34bac2c1f8dad0037a1/src/main.cpp#L1885 
         consensus.BIP34Height = 111; // https://github.com/CatcoinOfficial/CatcoinRelease/blob/c69cc7050a6a1e1e6aa8c34bac2c1f8dad0037a1/src/main.cpp#L1874 
         consensus.BIP34Hash = uint256S("0xfa09d204a83a768ed5a7c8d441fa62f2043abf420cff1226c7b4329aeb9d51cf");
-        consensus.BIP65Height = INT_MAX; // bab3041e8977e0dc3eeff63fe707b92bde1dd449d8efafb248c27c8264cc311a
-        consensus.BIP66Height = INT_MAX; // 7aceee012833fa8952f8835d8b1b3ae233cd6ab08fdb27a771d2bd7bdc491894
-        consensus.CSVHeight = INT_MAX; // 53e0af7626f7f51ce9f3b6cfc36508a5b1d2f6c4a75ac215dc079442692a4c0b
-        consensus.SegwitHeight = INT_MAX; // 0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893
+        // BIP65 (CLTV), BIP66 (strict DER), CSV (BIP68/112/113) and SegWit
+        // (BIP141/143/147) all activate together at height 465000. Chosen
+        // when the tip was 458108, leaving about 6900 blocks (seven to eight
+        // weeks) for upgrades. Taproot is already locked in by height and is
+        // ACTIVE from 460000, but its rules live inside witness validation,
+        // so they are only enforced from this height too. See
+        // doc/segwit-activation.md.
+        consensus.BIP65Height = 465000;
+        consensus.BIP66Height = 465000;
+        consensus.CSVHeight = 465000;
+        consensus.SegwitHeight = 465000;
         consensus.CIP01Height = 20289;
         consensus.CIP02Height = 21346;
         consensus.CIP03Height = 27260;
         consensus.CIP04Height = 46331;
         consensus.CIP05Height = 397000;
-        consensus.MinBIP9WarningHeight = 4600000; // segwit activation height + miner confirmation window
+        consensus.MinBIP9WarningHeight = 475000; // segwit activation height + miner confirmation window
         consensus.powLimit = uint256S("00000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespanV1 = 14 * 24 * 60 * 60;
         consensus.nPowTargetTimespanV2 = 6 * 60 * 60;
@@ -104,8 +111,8 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_MWEB].nStartHeight = 4510000;
         consensus.vDeployments[Consensus::DEPLOYMENT_MWEB].nTimeoutHeight = 4600000;
 
-        consensus.nMinimumChainWork = uint256S("0x0000000000000000000000000000000000000000000000004853b14a65c5bb6c"); // getblockchaininfo chainwork field @ Block 369630
-        consensus.defaultAssumeValid = uint256S("0x09446a44415b5c411795b963e1db3558b571eaa82b961f27d9645c99999c0d38"); // Block 369630
+        consensus.nMinimumChainWork = uint256S("0x0000000000000000000000000000000000000000000000094540a6cd15091062"); // getblockheader chainwork @ Block 455000
+        consensus.defaultAssumeValid = uint256S("0xe6ea334302b3ee7e519ab0f35d37ec2f8be52ac1fbd840371f3ac65c962f6025"); // Block 455000
 
         /**
          * The message start string is designed to be unlikely to occur in normal data.
@@ -211,15 +218,15 @@ public:
 		        {100000,uint256S("0x956ca160d703130bce1422ce407eac53064565bfd357fc8ac73e1a7dda9d5764")},
 		        {116828,uint256S("0x750e549a03bcc7f582c7857c162cde7cfbeb6de91cccaf794cbe6337518d6c4c")},
                 {390841,uint256S("0x28323c186e997b981ce1046145af0b63dd25839b9024afe04e5e711fd61e3d84")},
+                {455000,uint256S("0xe6ea334302b3ee7e519ab0f35d37ec2f8be52ac1fbd840371f3ac65c962f6025")},
             }
         };
 
-        // https://github.com/CatcoinOfficial/CatcoinRelease/blob/master/src/checkpoints.cpp#L83
         chainTxData = ChainTxData{
-            // Data from rpc: getchaintxstats 4096 28323c186e997b981ce1046145af0b63dd25839b9024afe04e5e711fd61e3d84
-            /* nTime    */ 1744234908,
-            /* nTxCount */ 571874,
-            /* dTxRate  */ 0.000943014641769317,
+            // Data from rpc: getchaintxstats 4096 e6ea334302b3ee7e519ab0f35d37ec2f8be52ac1fbd840371f3ac65c962f6025
+            /* nTime    */ 1794956429,
+            /* nTxCount */ 647694,
+            /* dTxRate  */ 0.001515275834902643,
         };
     }
 };
@@ -246,7 +253,7 @@ public:
         consensus.CIP03Height = 100;
         consensus.CIP04Height = 150;
         consensus.CIP05Height = 1000;
-        consensus.MinBIP9WarningHeight = 46000; // segwit activation height + miner confirmation window
+        consensus.MinBIP9WarningHeight = 46000; // SegWit is not scheduled on this network (SegwitHeight = INT_MAX); unknown version bits warnings start here
         consensus.powLimit = uint256S("00000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespanV1 = 14 * 24 * 60 * 60;
         consensus.nPowTargetTimespanV2 = 6 * 60 * 60;
@@ -353,7 +360,7 @@ public:
         consensus.CIP03Height = 100;
         consensus.CIP04Height = 150;
         consensus.CIP05Height = 1000;
-        consensus.MinBIP9WarningHeight = 46000; // segwit activation height + miner confirmation window
+        consensus.MinBIP9WarningHeight = 46000; // SegWit is not scheduled on this network (SegwitHeight = INT_MAX); unknown version bits warnings start here
         consensus.powLimit = uint256S("00000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespanV1 = 14 * 24 * 60 * 60;
         consensus.nPowTargetTimespanV2 = 6 * 60 * 60;
@@ -460,7 +467,7 @@ public:
         consensus.CIP03Height = 100;
         consensus.CIP04Height = 150;
         consensus.CIP05Height = 1000;
-        consensus.MinBIP9WarningHeight = 46000; // segwit activation height + miner confirmation window
+        consensus.MinBIP9WarningHeight = 46000; // SegWit is not scheduled on this network (SegwitHeight = INT_MAX); unknown version bits warnings start here
         consensus.powLimit = uint256S("00000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespanV1 = 14 * 24 * 60 * 60;
         consensus.nPowTargetTimespanV2 = 6 * 60 * 60;
@@ -567,7 +574,7 @@ public:
         consensus.CIP03Height = 100;
         consensus.CIP04Height = 150;
         consensus.CIP05Height = 1000;
-        consensus.MinBIP9WarningHeight = 46000; // segwit activation height + miner confirmation window
+        consensus.MinBIP9WarningHeight = 46000; // SegWit is not scheduled on this network (SegwitHeight = INT_MAX); unknown version bits warnings start here
         consensus.powLimit = uint256S("00000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespanV1 = 14 * 24 * 60 * 60;
         consensus.nPowTargetTimespanV2 = 6 * 60 * 60;
@@ -674,7 +681,7 @@ public:
         consensus.CIP03Height = 100;
         consensus.CIP04Height = 150;
         consensus.CIP05Height = 1000;
-        consensus.MinBIP9WarningHeight = 46000; // segwit activation height + miner confirmation window
+        consensus.MinBIP9WarningHeight = 46000; // SegWit is not scheduled on this network (SegwitHeight = INT_MAX); unknown version bits warnings start here
         consensus.powLimit = uint256S("00000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         consensus.nPowTargetTimespanV1 = 14 * 24 * 60 * 60;
         consensus.nPowTargetTimespanV2 = 6 * 60 * 60;

@@ -89,6 +89,7 @@ import json
 import hashlib
 import os
 import random
+import time
 
 # === Framework for building spending transactions. ===
 #
@@ -1199,7 +1200,11 @@ class TaprootTest(BitcoinTestFramework):
         self.num_nodes = 2
         self.setup_clean_chain = True
         # Node 0 has Taproot inactive, Node 1 active.
-        self.extra_args = [["-par=1", "-dustrelayfee=0.00003", "-mintxfee=0.00001", "-vbparams=taproot:1:1"], ["-par=1", "-dustrelayfee=0.00003", "-mintxfee=0.00001"]]
+        # This test uses fixed fees sized for Bitcoin's relay policy. Catcoin's
+        # defaults are far higher (minimum relay fee 0.01 CAT/kvB, block minimum
+        # 0.001 CAT/kvB), so run with Bitcoin's defaults; fee policy is not what
+        # is under test here.
+        self.extra_args = [["-par=1", "-dustrelayfee=0.00003", "-mintxfee=0.00001", "-minrelaytxfee=0.00001", "-blockmintxfee=0.00001", "-vbparams=taproot:1:1"], ["-par=1", "-dustrelayfee=0.00003", "-mintxfee=0.00001", "-minrelaytxfee=0.00001", "-blockmintxfee=0.00001"]]
 
     def block_submit(self, node, txs, msg, err_msg, cb_pubkey=None, fees=0, sigops_weight=0, witness=False, accept=False):
 
@@ -1218,6 +1223,12 @@ class TaprootTest(BitcoinTestFramework):
         witness and add_witness_commitment(block)
         block.rehash()
         block.solve()
+        # Catcoin only accepts blocks up to 150 seconds ahead of a node's clock,
+        # and this test submits hundreds of blocks one second apart without
+        # waiting, so keep every node's clock at least at the block's time.
+        for n in self.nodes:
+            if block.nTime > (n.mocktime or int(time.time())):
+                n.setmocktime(block.nTime)
         block_response = node.submitblock(block.serialize().hex())
         if err_msg is not None:
             assert block_response is not None and err_msg in block_response, "Missing error message '%s' from block response '%s': %s" % (err_msg, "(None)" if block_response is None else block_response, msg)

@@ -1,5 +1,6 @@
 #include <wallet/txassembler.h>
 
+#include <chainparams.h>
 #include <consensus/tx_check.h>
 #include <consensus/validation.h>
 #include <policy/policy.h>
@@ -237,7 +238,21 @@ void TxAssembler::VerifyRecipients(const std::vector<CRecipient>& recipients)
             throw CreateTxError(_("Only one MWEB recipient supported at this time"));
         }
 
-        
+        // Coins paid to a witness program before SegWit is enabled, or to a
+        // version 1 (Taproot) program before Taproot is active as well, cannot
+        // be moved by their owner until then. Refuse to pay to them.
+        int witness_version = 0;
+        std::vector<unsigned char> witness_program;
+        if (!recipient.IsMWEB() && recipient.GetScript().IsWitnessProgram(witness_version, witness_program)) {
+            const int segwit_height = Params().GetConsensus().SegwitHeight;
+            if (!m_wallet.IsOutputTypeActive(OutputType::BECH32)) {
+                throw CreateTxError(strprintf(_("Cannot pay to a witness program (SegWit address) before SegWit activates at block %d"), segwit_height));
+            }
+            if (witness_version == 1 && !m_wallet.IsTaprootActive()) {
+                throw CreateTxError(_("Cannot pay to a Taproot address before Taproot is active"));
+            }
+        }
+
         nValue += recipient.nAmount;
         if (nValue < 0 || recipient.nAmount < 0) {
             throw CreateTxError(_("Transaction amounts must not be negative"));
@@ -634,9 +649,10 @@ OutputType TxAssembler::GetChangeType(const InProcessTx& new_tx) const
 {
     Optional<OutputType> change_type = new_tx.coin_control.m_change_type ? *new_tx.coin_control.m_change_type : m_wallet.m_default_change_type;
 
-    // If -changetype is specified, always use that change type.
+    // If -changetype is specified, always use that change type, unless its
+    // type is not active yet.
     if (change_type) {
-        return *change_type;
+        return m_wallet.IsOutputTypeActive(*change_type) ? *change_type : OutputType::LEGACY;
     }
 
     // if m_default_address_type is legacy, use legacy address as change
@@ -651,11 +667,14 @@ OutputType TxAssembler::GetChangeType(const InProcessTx& new_tx) const
             int witnessversion = 0;
             std::vector<unsigned char> witnessprogram;
             if (recipient.GetScript().IsWitnessProgram(witnessversion, witnessprogram)) {
-                return OutputType::BECH32;
+                if (m_wallet.IsOutputTypeActive(OutputType::BECH32)) {
+                    return OutputType::BECH32;
+                }
+                break;
             }
         }
     }
 
     // else use m_default_address_type for change
-    return m_wallet.m_default_address_type;
+    return m_wallet.IsOutputTypeActive(m_wallet.m_default_address_type) ? m_wallet.m_default_address_type : OutputType::LEGACY;
 }

@@ -112,6 +112,8 @@ BASE_SCRIPTS = [
     'wallet_listtransactions.py',
     'wallet_listtransactions.py --descriptors',
     'feature_taproot.py',
+    'feature_taproot_needs_segwit.py',
+    'wallet_segwit_gating.py',
     # vv Tests less than 60s vv
     'p2p_sendheaders.py',
     'wallet_importmulti.py --legacy-wallet',
@@ -307,6 +309,7 @@ ALL_SCRIPTS = EXTENDED_SCRIPTS + BASE_SCRIPTS
 
 NON_SCRIPTS = [
     # These are python files that live in the functional tests directory, but are not test scripts.
+    "catcoin_scrypt.py",
     "combine_logs.py",
     "create_cache.py",
     "test_runner.py",
