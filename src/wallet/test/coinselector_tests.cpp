@@ -67,7 +67,11 @@ static void add_coin(CWallet& wallet, const CAmount& nValue, int nAge = 6*24, bo
     if (spendable) {
         CTxDestination dest;
         std::string error;
-        assert(wallet.GetNewDestination(OutputType::BECH32, "", dest, error));
+        // Ask the ScriptPubKeyMan directly: these tests run on mainnet params,
+        // where CWallet refuses SegWit addresses until SegWit activates.
+        auto spk_man = wallet.GetScriptPubKeyMan(OutputType::BECH32, false /* internal */);
+        assert(spk_man);
+        assert(spk_man->GetNewDestination(OutputType::BECH32, dest, error));
         tx.vout[nInput].scriptPubKey = GetScriptForDestination(dest);
     }
     if (fIsFromMe) {

@@ -222,10 +222,14 @@ class SegWitTest(BitcoinTestFramework):
         self.setup_clean_chain = True
         self.num_nodes = 3
         # This test tests SegWit both pre and post-activation, so use the normal BIP9 activation.
+        # This test uses fixed fees sized for Bitcoin's relay policy. Catcoin's
+        # defaults are far higher (minimum relay fee 0.01 CAT/kvB, block minimum
+        # 0.001 CAT/kvB), so run with Bitcoin's defaults; fee policy is not what
+        # is under test here.
         self.extra_args = [
-            ["-acceptnonstdtxn=1", "-segwitheight={}".format(SEGWIT_HEIGHT), "-whitelist=noban@127.0.0.1", "-mempoolreplacement=1", "-vbparams=mweb:-2:0", "-par=1"],
-            ["-acceptnonstdtxn=0", "-segwitheight={}".format(SEGWIT_HEIGHT), "-mempoolreplacement=1", "-vbparams=mweb:-2:0"],
-            ["-acceptnonstdtxn=1", "-segwitheight=-1", "-mempoolreplacement=1", "-vbparams=mweb:-2:0"],
+            ["-acceptnonstdtxn=1", "-segwitheight={}".format(SEGWIT_HEIGHT), "-whitelist=noban@127.0.0.1", "-mempoolreplacement=1", "-vbparams=mweb:-2:0", "-par=1", "-minrelaytxfee=0.00001", "-blockmintxfee=0.00001", "-dustrelayfee=0.00003"],
+            ["-acceptnonstdtxn=0", "-segwitheight={}".format(SEGWIT_HEIGHT), "-mempoolreplacement=1", "-vbparams=mweb:-2:0", "-minrelaytxfee=0.00001", "-blockmintxfee=0.00001", "-dustrelayfee=0.00003"],
+            ["-acceptnonstdtxn=1", "-segwitheight=-1", "-mempoolreplacement=1", "-vbparams=mweb:-2:0", "-minrelaytxfee=0.00001", "-blockmintxfee=0.00001", "-dustrelayfee=0.00003"],
         ]
         self.supports_cli = False
 
@@ -1952,7 +1956,7 @@ class SegWitTest(BitcoinTestFramework):
         resp = self.nodes[0].submitblock(block.serialize().hex())
         assert_equal(resp, 'bad-version(0x00000004)')
 
-        self.restart_node(2, extra_args=["-segwitheight={}".format(SEGWIT_HEIGHT)])
+        self.restart_node(2, extra_args=["-segwitheight={}".format(SEGWIT_HEIGHT), "-minrelaytxfee=0.00001", "-blockmintxfee=0.00001", "-dustrelayfee=0.00003"])
         self.connect_nodes(0, 2)
 
         # We reconnect more than 100 blocks, give it plenty of time

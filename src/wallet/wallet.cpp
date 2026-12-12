@@ -3375,10 +3375,43 @@ bool CWallet::TopUpKeyPool(unsigned int kpSize)
     return res;
 }
 
+bool CWallet::IsOutputTypeActive(OutputType type) const
+{
+    if (!HaveChain()) return true;
+    if (Params().MineBlocksOnDemand() && gArgs.GetBoolArg("-walletallowinactivewitness", false)) return true;
+    switch (type) {
+    case OutputType::LEGACY:
+    case OutputType::MWEB: // MWEB has its own activation, checked by the MWEB code
+        return true;
+    case OutputType::P2SH_SEGWIT:
+    case OutputType::BECH32:
+        return chain().isWitnessEnabledForNextBlock();
+    } // no default case, so the compiler can warn about missing cases
+    assert(false);
+}
+
+bool CWallet::IsTaprootActive() const
+{
+    if (!HaveChain()) return true;
+    if (Params().MineBlocksOnDemand() && gArgs.GetBoolArg("-walletallowinactivewitness", false)) return true;
+    return chain().isTaprootActiveForNextBlock();
+}
+
+std::string CWallet::InactiveOutputTypeError(OutputType type) const
+{
+    return strprintf(_("Error: %s addresses cannot be used until SegWit is active on the chain (SegWit activates at block %d)").translated,
+                     FormatOutputType(type), Params().GetConsensus().SegwitHeight);
+}
+
 bool CWallet::GetNewDestination(const OutputType type, const std::string label, CTxDestination& dest, std::string& error)
 {
     LOCK(cs_wallet);
     error.clear();
+
+    if (!IsOutputTypeActive(type)) {
+        error = InactiveOutputTypeError(type);
+        return false;
+    }
 
     bool result = false;
     auto spk_man = GetScriptPubKeyMan(type, false /* internal */);
@@ -3399,6 +3432,11 @@ bool CWallet::GetNewChangeDestination(const OutputType type, CTxDestination& des
 {
     LOCK(cs_wallet);
     error.clear();
+
+    if (!IsOutputTypeActive(type)) {
+        error = InactiveOutputTypeError(type);
+        return false;
+    }
 
     ReserveDestination reservedest(this, type);
     if (!reservedest.GetReservedDestination(dest, true)) {

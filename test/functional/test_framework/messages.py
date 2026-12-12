@@ -1924,7 +1924,9 @@ class msg_cfcheckpt:
 
 """------------MWEB------------"""
 
-import blake3 as BLAKE3
+# The blake3 package is only needed by MWEB tests. Import it on first use so
+# that tests which never touch MWEB can run without it installed.
+BLAKE3 = None
 
 def hex_reverse(h):
     return "".join(reversed([h[i:i+2] for i in range(0, len(h), 2)]))
@@ -1974,6 +1976,9 @@ class Hash:
 
 
 def blake3(s):
+    global BLAKE3
+    if BLAKE3 is None:
+        import blake3 as BLAKE3
     return Hash.from_rev_hex(BLAKE3.blake3(s).hexdigest())
 
 def ser_varint(n):

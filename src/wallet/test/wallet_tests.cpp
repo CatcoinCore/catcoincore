@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <vector>
 
+#include <chainparams.h>
 #include <interfaces/chain.h>
 #include <node/context.h>
 #include <policy/policy.h>
@@ -834,6 +835,34 @@ BOOST_FIXTURE_TEST_CASE(ZapSelectTx, TestChain100Setup)
     }
 
     TestUnloadWallet(std::move(wallet));
+}
+
+// Catcoin: until SegWit activates (mainnet block 465000) coins sent to a
+// witness program cannot be moved by their owner, so the wallet must not hand
+// out SegWit addresses.
+BOOST_FIXTURE_TEST_CASE(wallet_segwit_types_inactive_on_mainnet, WalletTestingSetup)
+{
+    BOOST_CHECK(Params().NetworkIDString() == CBaseChainParams::MAIN);
+    {
+        LOCK(m_wallet.cs_wallet);
+        m_wallet.SetupLegacyScriptPubKeyMan();
+        BOOST_CHECK(m_wallet.GetLegacyScriptPubKeyMan()->SetupGeneration(true));
+    }
+    BOOST_CHECK(m_wallet.IsOutputTypeActive(OutputType::LEGACY));
+    BOOST_CHECK(m_wallet.IsOutputTypeActive(OutputType::MWEB));
+    BOOST_CHECK(!m_wallet.IsOutputTypeActive(OutputType::P2SH_SEGWIT));
+    BOOST_CHECK(!m_wallet.IsOutputTypeActive(OutputType::BECH32));
+    BOOST_CHECK(!m_wallet.IsTaprootActive());
+
+    CTxDestination dest;
+    std::string error;
+    BOOST_CHECK(m_wallet.GetNewDestination(OutputType::LEGACY, "", dest, error));
+    for (OutputType t : {OutputType::P2SH_SEGWIT, OutputType::BECH32}) {
+        BOOST_CHECK(!m_wallet.GetNewDestination(t, "", dest, error));
+        BOOST_CHECK(error.find("cannot be used until") != std::string::npos);
+        BOOST_CHECK(!m_wallet.GetNewChangeDestination(t, dest, error));
+        BOOST_CHECK(error.find("block 465000") != std::string::npos);
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

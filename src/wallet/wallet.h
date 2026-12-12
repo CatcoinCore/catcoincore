@@ -1198,6 +1198,23 @@ public:
     bool GetNewDestination(const OutputType type, const std::string label, CTxDestination& dest, std::string& error);
     bool GetNewChangeDestination(const OutputType type, CTxDestination& dest, std::string& error);
 
+    /**
+     * Whether outputs of this type are usable from the next block. Until
+     * SegWit is enabled on Catcoin, coins sent to a witness program cannot be
+     * moved by their owner, so the wallet neither hands out SegWit
+     * (p2sh-segwit, bech32) addresses nor pays to witness programs before
+     * then. Always true without a chain (wallet tool).
+     */
+    bool IsOutputTypeActive(OutputType type) const;
+    /**
+     * Whether Taproot (BIP341/342) applies to the next block. Version 1
+     * witness programs are not usable until then, so the wallet does not pay
+     * to them before it.
+     */
+    bool IsTaprootActive() const;
+    /** The error shown when an output type is used before IsOutputTypeActive(). */
+    std::string InactiveOutputTypeError(OutputType type) const;
+
     isminetype IsMine(const CTxDestination& dest) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     isminetype IsMine(const DestinationAddr& script) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     isminetype IsMine(const CTxInput& txin) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);

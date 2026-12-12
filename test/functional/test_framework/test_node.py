@@ -125,6 +125,8 @@ class TestNode():
         self.url = None
         self.log = logging.getLogger('TestFramework.node%d' % i)
         self.cleanup_on_exit = True # Whether to kill the node when this object goes away
+        self.mocktime = None  # Mock time last set through setmocktime() or -mocktime, if any
+        self._mocktime_by_framework = False  # Whether self.mocktime was set by _mine_in_batches()
         # Cache perf subprocesses here by their data output filename.
         self.perf_subprocesses = {}
 
@@ -134,18 +136,18 @@ class TestNode():
     AddressKeyPair = collections.namedtuple('AddressKeyPair', ['address', 'key'])
     PRIV_KEYS = [
             # address , privkey
-            AddressKeyPair('mjTkW3DjgyZck4KbiRusZsqTgaYTxdSz6z', 'cVpF924EspNh8KjYsfhgY96mmxvT6DgdWiTYMtMjuM74hJaU5psW'),
-            AddressKeyPair('msX6jQXvxiNhx3Q62PKeLPrhrqZQdSimTg', 'cUxsWyKyZ9MAQTaAhUQWJmBbSvHMwSmuv59KgxQV7oZQU3PXN3KE'),
-            AddressKeyPair('mnonCMyH9TmAsSj3M59DsbH8H63U3RKoFP', 'cTrh7dkEAeJd6b3MRX9bZK8eRmNqVCMH3LSUkE3dSFDyzjU38QxK'),
-            AddressKeyPair('mqJupas8Dt2uestQDvV2NH3RU8uZh2dqQR', 'cVuKKa7gbehEQvVq717hYcbE9Dqmq7KEBKqWgWrYBa2CKKrhtRim'),
-            AddressKeyPair('msYac7Rvd5ywm6pEmkjyxhbCDKqWsVeYws', 'cQDCBuKcjanpXDpCqacNSjYfxeQj8G6CAtH1Dsk3cXyqLNC4RPuh'),
-            AddressKeyPair('n2rnuUnwLgXqf9kk2kjvVm8R5BZK1yxQBi', 'cQakmfPSLSqKHyMFGwAqKHgWUiofJCagVGhiB4KCainaeCSxeyYq'),
-            AddressKeyPair('myzuPxRwsf3vvGzEuzPfK9Nf2RfwauwYe6', 'cQMpDLJwA8DBe9NcQbdoSb1BhmFxVjWD5gRyrLZCtpuF9Zi3a9RK'),
-            AddressKeyPair('mumwTaMtbxEPUswmLBBN3vM9oGRtGBrys8', 'cSXmRKXVcoouhNNVpcNKFfxsTsToY5pvB9DVsFksF1ENunTzRKsy'),
-            AddressKeyPair('mpV7aGShMkJCZgbW7F6iZgrvuPHjZjH9qg', 'cSoXt6tm3pqy43UMabY6eUTmR3eSUYFtB2iNQDGgb3VUnRsQys2k'),
-            AddressKeyPair('mq4fBNdckGtvY2mijd9am7DRsbRB4KjUkf', 'cN55daf1HotwBAgAKWVgDcoppmUNDtQSfb7XLutTLeAgVc3u8hik'),
-            AddressKeyPair('mpFAHDjX7KregM3rVotdXzQmkbwtbQEnZ6', 'cT7qK7g1wkYEMvKowd2ZrX1E5f6JQ7TM246UfqbCiyF7kZhorpX3'),
-            AddressKeyPair('mzRe8QZMfGi58KyWCse2exxEFry2sfF2Y7', 'cPiRWE8KMjTRxH1MWkPerhfoHFn5iHPWVK5aPqjW8NxmdwenFinJ'),
+            AddressKeyPair('8K2evwVwfCU8gkMYSQwEUDXJ9fajseEjCj', 'Njtby1YabXAuWCW7SczdVxJUdZEnTJU2NdXRKe8wEr1sWX9ybTuR'),
+            AddressKeyPair('8T61AJp8vwHDtjS2kNM1EjYYKvbgUZ3yzY', 'Nj3ELxpKGr9NnLLjGRhTGaPJJWbhJXZJmzDCeiBgTJUDHFpr6TNd'),
+            AddressKeyPair('8NNgdGFV7gfgp8kz54AamvxxkB5jwSinrU', 'Nhw3wdEZtM6qUTouzUSYX8LMHMhArH8fuFWMhyppmk8nowyvKsnu'),
+            AddressKeyPair('8QspFV9LC6wRbZvLwuWPGcjFwDwqYFde8B', 'Njyg9Zc2KMVSnoGPfxQeWRnvzpA7CC6d3EuPeGdjX4w18YNZ8nyD'),
+            AddressKeyPair('8T7V31i8bJtThnrBVjmLs3H2gQsnpJJg5i', 'NeHZ1toxTHb2u6amQXuKQYkNpEj4VLsb2oLtBdXEx2te9afsWhCX'),
+            AddressKeyPair('8cRhLP59JuSMbqngkjmHQ6pFYGbawVRZ52', 'Nef7besn49dXfr7oqtTnH6tDLK7zfHN5MBmb8p6PvDhPTR26edZB'),
+            AddressKeyPair('8ZZopri9qsxSry2BdyR2DV4VVWiDR3nbr9', 'NeSB3KoGsq1Q229AyYvkQQCtZMaHrpHbwbVrp6LQEKp3xnJGJruH'),
+            AddressKeyPair('8VLqtUe6aB8uRZyi4ACixG2zGMUA9ZHhLR', 'Ngc8FK1qLWc85F94PZfGDVAaKTn8uAcK34HNq1Y4aW9BizzxUNV5'),
+            AddressKeyPair('8Q421AiuKyCiWNdSqE85U2YmNUL1TwR9tg', 'Ngsti6P6mXeBRvEv9Yq3cHfUGdxmqd3H2wnFMy3svYQHbeS6SQhK'),
+            AddressKeyPair('8QdZcGupiVoSUiofTcAwfSuGLgTSqnNCAf', 'Nc9STa9M1Wh9Z3SitTndBS1XgMnhayBqXWBQJffeg95VJpa9qLRg'),
+            AddressKeyPair('8Pp4i81j5YmAd35oDnuzSL6cDgzAXiqZxf', 'NhCC97AMfTLSjo6NWaKWpLCvwFQdmCEjsyAMdbNQ4U9vZnF7D7Vd'),
+            AddressKeyPair('8ZzYZJqZdVcb521SvrfPZJe4ix1JkzcArN', 'NdnnLDcf5SFeL9mv5hgbpWsW8r6R5NAuME9TMbWhTssaTADd2fJw'),
     ]
 
     def get_deterministic_priv_key(self):
@@ -183,6 +185,12 @@ class TestNode():
         """Start the node."""
         if extra_args is None:
             extra_args = self.extra_args
+        # A restarted node starts on the real clock unless told otherwise.
+        self.mocktime = None
+        self._mocktime_by_framework = False
+        for arg in extra_args or []:
+            if arg.startswith("-mocktime="):
+                self.mocktime = int(arg.split("=", 1)[1]) or None
 
         # Add a new stdout and stderr file each time bitcoind is started
         if stderr is None:
@@ -292,6 +300,53 @@ class TestNode():
                 pass            # so we continue polling until RPC credentials are retrieved
             time.sleep(1.0 / poll_per_s)
         self._raise_assertion_error("Unable to retrieve cookie credentials after {}s".format(self.rpc_timeout))
+
+    # Catcoin rejects blocks more than MAX_FUTURE_BLOCK_TIME (150 seconds,
+    # src/chain.h) ahead of the node's clock; Bitcoin allows two hours. Each
+    # block's time must exceed the median of the previous 11, so mining many
+    # blocks in a burst pushes timestamps ahead of the clock by roughly one
+    # second per six blocks, and a burst of more than about 900 blocks fails
+    # with time-too-new. So mine in batches, and when the tip gets more than
+    # MAX_TIP_LEAD seconds ahead of the node's clock, set the node's mock
+    # time to the tip. A frozen clock also freezes timers such as transaction
+    # requests, so the framework hands the node back to the real clock as soon
+    # as the tip is within MAX_TIP_LEAD of real time again, and it never
+    # moves a clock backwards or overrides mock time that a test set itself.
+    MINE_BATCH = 100
+    MAX_TIP_LEAD = 60
+
+    def setmocktime(self, timestamp):
+        self.mocktime = timestamp or None
+        self._mocktime_by_framework = False
+        return self.__getattr__('setmocktime')(timestamp)
+
+    def _framework_set_mocktime(self, timestamp):
+        self.__getattr__('setmocktime')(timestamp)
+        self.mocktime = timestamp or None
+        self._mocktime_by_framework = bool(timestamp)
+
+    def _mine_in_batches(self, mine_batch, nblocks):
+        hashes = []
+        while nblocks > 0:
+            batch = min(nblocks, self.MINE_BATCH)
+            hashes += mine_batch(batch)
+            nblocks -= batch
+            if not hashes:
+                continue
+            tip_time = self.getblockheader(hashes[-1])['time']
+            real_now = int(time.time())
+            if tip_time > (self.mocktime or real_now) + self.MAX_TIP_LEAD:
+                if self.mocktime is None or self._mocktime_by_framework:
+                    self._framework_set_mocktime(tip_time)
+            elif self._mocktime_by_framework and tip_time <= real_now + self.MAX_TIP_LEAD:
+                self._framework_set_mocktime(0)
+        return hashes
+
+    def generatetoaddress(self, nblocks, address, maxtries=1000000):
+        return self._mine_in_batches(lambda n: self.__getattr__('generatetoaddress')(n, address, maxtries), nblocks)
+
+    def generatetodescriptor(self, num_blocks, descriptor, maxtries=1000000):
+        return self._mine_in_batches(lambda n: self.__getattr__('generatetodescriptor')(n, descriptor, maxtries), num_blocks)
 
     def generate(self, nblocks, maxtries=1000000):
         self.log.debug("TestNode.generate() dispatches `generate` call to `generatetoaddress`")

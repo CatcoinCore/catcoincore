@@ -742,7 +742,12 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
             os.rmdir(cache_path('wallets'))  # Remove empty wallets dir
             for entry in os.listdir(cache_path()):
                 if entry not in ['chainstate', 'blocks']:  # Only keep chainstate and blocks folder
-                    os.remove(cache_path(entry))
+                    # Catcoin nodes also create directories here, such as
+                    # indexes/ for the default block filter index.
+                    if os.path.isdir(cache_path(entry)):
+                        shutil.rmtree(cache_path(entry))
+                    else:
+                        os.remove(cache_path(entry))
 
         for i in range(self.num_nodes):
             self.log.debug("Copy cache directory {} to node {}".format(cache_node_dir, i))

@@ -348,6 +348,19 @@ public:
     }
     bool isReadyToBroadcast() override { return !::fImporting && !::fReindex && !isInitialBlockDownload(); }
     bool isInitialBlockDownload() override { return ::ChainstateActive().IsInitialBlockDownload(); }
+    bool isWitnessEnabledForNextBlock() override
+    {
+        LOCK(cs_main);
+        return IsWitnessEnabled(::ChainActive().Tip(), Params().GetConsensus());
+    }
+    bool isTaprootActiveForNextBlock() override
+    {
+        LOCK(cs_main);
+        const CBlockIndex* tip = ::ChainActive().Tip();
+        const Consensus::Params& params = Params().GetConsensus();
+        return IsWitnessEnabled(tip, params) &&
+               VersionBitsState(tip, params, Consensus::DEPLOYMENT_TAPROOT, versionbitscache) == ThresholdState::ACTIVE;
+    }
     bool shutdownRequested() override { return ShutdownRequested(); }
     int64_t getAdjustedTime() override { return GetAdjustedTime(); }
     void initMessage(const std::string& message) override { ::uiInterface.InitMessage(message); }
